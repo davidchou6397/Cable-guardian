@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台灣海峽海底電纜守護系統</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0c2340 0%, #1a4d7a 100%);
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            grid-template-rows: 60px 1fr;
+            height: 100vh;
+            gap: 0;
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #00d4ff;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-badge {
+            padding: 5px 15px;
+            background: #00ff88;
+            color: #000;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .sidebar {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .control-section {
+            margin-bottom: 25px;
+        }
+
+        .control-section h3 {
+            font-size: 14px;
+            color: #00d4ff;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .control-item {
+            margin-bottom: 15px;
+        }
+
+        .control-item label {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 5px;
+            color: #aaa;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            border-radius: 3px;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #00d4ff;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+
+        .value-display {
+            font-size: 13px;
+            color: #00ff88;
+            font-weight: bold;
+            margin-top: 3px;
+        }
+
+        select {
+            width: 100%;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 5px;
+            color: #fff;
+            font-size: 12px;
+        }
+
+        select option {
+            background: #1a4d7a;
+            color: #fff;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #00d4ff 0%, #0096c7 100%);
+            border: none;
+            border-radius: 5px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 212, 255, 0.4);
+        }
+
+        button.secondary {
+            background: linear-gradient(135deg, #444 0%, #222 100%);
+        }
+
+        button.danger {
+            background: linear-gradient(135deg, #ff4444 0%, #cc0000 100%);
+        }
+
+        .canvas-container {
+            position: relative;
+            background: #000;
+            overflow: hidden;
+        }
+
+        #mainCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            min-width: 250px;
+        }
+
+        .overlay-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .overlay-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .overlay-label {
+            color: #aaa;
+        }
+
+        .overlay-value {
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .overlay-value.warning {
+            color: #ffaa00;
+        }
+
+        .overlay-value.danger {
+            color: #ff4444;
+        }
+
+        /* 聲納顯示器 */
+        .sonar-display {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 250px;
+            height: 250px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00d4ff;
+            border-radius: 50%;
+            overflow: hidden;
+        }
+
+        #sonarCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .sonar-label {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            color: #00d4ff;
+            font-weight: bold;
+        }
+
+        /* 損傷指示器 */
+        .damage-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 68, 68, 0.5);
+            min-width: 200px;
+        }
+
+        .damage-indicator h4 {
+            color: #ff4444;
+            font-size: 13px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .damage-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 11px;
+        }
+
+        .stats-panel {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            overflow-y: auto;
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .stat-card h4 {
+            font-size: 12px;
+            color: #00d4ff;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #00ff88;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #aaa;
+        }
+
+        .cable-info {
+            background: rgba(0, 212, 255, 0.1);
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 11px;
+        }
+
+        .cable-info-item {
+            margin-bottom: 5px;
+        }
+
+        .log-container {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            height: 150px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 5px;
+            border-left: 3px solid #00d4ff;
+            padding-left: 8px;
+        }
+
+        .log-entry.warning {
+            border-left-color: #ffaa00;
+        }
+
+        .log-entry.alert {
+            border-left-color: #ff4444;
+            background: rgba(255, 68, 68, 0.1);
+        }
+
+        .log-time {
+            color: #888;
+            margin-right: 10px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes sonarSweep {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .scanning {
+            animation: pulse 2s infinite;
+        }
+
+        /* 地圖選擇器 */
+        .map-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .map-option {
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 11px;
+            transition: all 0.3s;
+        }
+
+        .map-option:hover {
+            background: rgba(0, 212, 255, 0.2);
+        }
+
+        .map-option.active {
+            background: rgba(0, 212, 255, 0.4);
+            border-color: #00d4ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <span>🌊</span>
+                台灣海峽海底電纜守護系統 (增強版)
+            </h1>
+            <div>
+                <span class="status-badge" id="systemStatus">系統運行中</span>
+            </div>
+        </div>
+
+        <!-- Left Sidebar -->
+        <div class="sidebar">
+            <div class="control-section">
+                <h3>🗺️ 海纜選擇</h3>
+                <select id="cableSelector">
+                    <option value="tpe">TPE (台灣-菲律賓-歐洲)</option>
+                    <option value="apcn2">APCN2 (亞太2號)</option>
+                    <option value="smc">SMW3 (海纜3號)</option>
+                    <option value="tpecab">TPE Cable (台菲)</option>
+                    <option value="custom">自訂路徑</option>
+                </select>
+                <div class="cable-info" id="cableInfo">
+                    <div class="cable-info-item"><strong>長度:</strong> <span id="cableLength">--</span></div>
+                    <div class="cable-info-item"><strong>深度:</strong> <span id="cableDepth">--</span></div>
+                    <div class="cable-info-item"><strong>狀態:</strong> <span id="cableStatus">--</span></div>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>🎮 環境參數</h3>
+                
+                <div class="control-item">
+                    <label>濁度 (NTU)</label>
+                    <input type="range" class="slider" id="turbiditySlider" 
+                           min="0" max="100" value="5" step="1">
+                    <div class="value-display" id="turbidityValue">5 NTU - 清澈</div>
+                </div>
+
+                <div class="control-item">
+                    <label>水深 (m)</label>
+                    <input type="range" class="slider" id="depthSlider" 
+                           min="20" max="200" value="80" step="10">
+                    <div class="value-display" id="depthValue">80 m</div>
+                </div>
+
+                <div class="control-item">
+                    <label>海流速度 (m/s)</label>
+                    <input type="range" class="slider" id="currentSlider" 
+                           min="0" max="2" value="0.5" step="0.1">
+                    <div class="value-display" id="currentValue">0.5 m/s</div>
+                </div>
+
+                <div class="control-item">
+                    <label>地形複雜度</label>
+                    <input type="range" class="slider" id="terrainSlider" 
+                           min="1" max="10" value="5" step="1">
+                    <div class="value-display" id="terrainValue">中等</div>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>🤖 AUV 控制</h3>
+                <button id="startInspection">開始巡檢</button>
+                <button id="pauseInspection" class="secondary">暫停</button>
+                <button id="resetPosition" class="secondary">重置位置</button>
+            </div>
+
+            <div class="control-section">
+                <h3>🎯 檢測模式</h3>
+                <button id="toggleDetection">啟用視覺偵測</button>
+                <button id="toggleSonar" class="secondary">啟用聲納</button>
+                <button id="toggleTracking" class="secondary">啟用追蹤</button>
+            </div>
+
+            <div class="control-section">
+                <h3>⚠️ 損傷模擬</h3>
+                <button id="addDamage" class="danger">新增隨機損傷</button>
+                <button id="clearDamage" class="secondary">清除所有損傷</button>
+            </div>
+
+            <div class="control-section">
+                <h3>📊 資料匯出</h3>
+                <button id="exportData" class="secondary">匯出完整報表</button>
+                <button id="exportImage" class="secondary">截圖存檔</button>
+            </div>
+        </div>
+
+        <!-- Main Canvas -->
+        <div class="canvas-container">
+            <canvas id="mainCanvas"></canvas>
+            
+            <div class="overlay">
+                <div class="overlay-item">
+                    <span class="overlay-label">AUV 位置:</span>
+                    <span class="overlay-value" id="auvPosition">X: 0, Y: 0, Z: -80</span>
+                </div>
+                <div class="overlay-item">
+                    <span class="overlay-label">速度:</span>
+                    <span class="overlay-value" id="auvSpeed">0.8 m/s</span>
+                </div>
+                <div class="overlay-item">
+                    <span class="overlay-label">電纜距離:</span>
+                    <span class="overlay-value" id="cableDistance">2.3 m</span>
+                </div>
+                <div class="overlay-item">
+                    <span class="overlay-label">偵測信心度:</span>
+                    <span class="overlay-value" id="confidence">94.2%</span>
+                </div>
+                <div class="overlay-item">
+                    <span class="overlay-label">聲納回波:</span>
+                    <span class="overlay-value" id="sonarEcho">正常</span>
+                </div>
+                <div class="overlay-item">
+                    <span class="overlay-label">電纜健康度:</span>
+                    <span class="overlay-value" id="cableHealth">100%</span>
+                </div>
+            </div>
+
+            <!-- 損傷指示器 -->
+            <div class="damage-indicator" id="damageIndicator" style="display: none;">
+                <h4>⚠️ 檢測到損傷</h4>
+                <div id="damageList"></div>
+            </div>
+
+            <!-- 聲納顯示器 -->
+            <div class="sonar-display" id="sonarDisplay" style="display: none;">
+                <canvas id="sonarCanvas"></canvas>
+                <div class="sonar-label">SONAR</div>
+            </div>
+        </div>
+
+        <!-- Right Stats Panel -->
+        <div class="stats-panel">
+            <div class="stat-card">
+                <h4>📈 巡檢統計</h4>
+                <div class="stat-value" id="inspectionLength">0.0 km</div>
+                <div class="stat-label">已巡檢電纜長度</div>
+                <div style="margin-top: 10px;">
+                    <div class="overlay-item">
+                        <span class="overlay-label">進度:</span>
+                        <span class="overlay-value" id="inspectionProgress">0%</span>
+                    </div>
+                    <div class="overlay-item">
+                        <span class="overlay-label">預估剩餘:</span>
+                        <span class="overlay-value" id="estimatedTime">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <h4>🎯 偵測效能</h4>
+                <div class="stat-value" id="detectionRate">--</div>
+                <div class="stat-label">偵測成功率</div>
+                <div style="margin-top: 10px;">
+                    <div class="overlay-item">
+                        <span class="overlay-label">視覺偵測:</span>
+                        <span class="overlay-value" id="visualDetections">0</span>
+                    </div>
+                    <div class="overlay-item">
+                        <span class="overlay-label">聲納偵測:</span>
+                        <span class="overlay-value" id="sonarDetections">0</span>
+                    </div>
+                    <div class="overlay-item">
+                        <span class="overlay-label">平均延遲:</span>
+                        <span class="overlay-value" id="avgLatency">0 ms</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <h4>⚠️ 損傷報告</h4>
+                <div class="stat-value" id="damageCount">0</div>
+                <div class="stat-label">檢測到的損傷點</div>
+                <div style="margin-top: 10px; font-size: 11px;">
+                    <div class="overlay-item">
+                        <span style="color: #ff4444;">● 嚴重:</span>
+                        <span class="overlay-value" id="severeDamage">0</span>
+                    </div>
+                    <div class="overlay-item">
+                        <span style="color: #ffaa00;">● 中等:</span>
+                        <span class="overlay-value" id="moderateDamage">0</span>
+                    </div>
+                    <div class="overlay-item">
+                        <span style="color: #ffff00;">● 輕微:</span>
+                        <span class="overlay-value" id="minorDamage">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <h4>📝 系統日誌</h4>
+                <div class="log-container" id="logContainer">
+                    <div class="log-entry">
+                        <span class="log-time">[00:00:00]</span>
+                        <span>系統初始化完成</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // ==================== 真實海纜數據 ====================
+        const CABLE_DATABASE = {
+            tpe: {
+                name: 'TPE (Trans-Pacific Express)',
+                length: 18000, // km
+                route: [
+                    { lat: 25.0330, lon: 121.5654, depth: 0, location: '台灣(淡水)' },
+                    { lat: 24.8, lon: 121.2, depth: -120, location: '台灣海峽' },
+                    { lat: 24.0, lon: 120.5, depth: -150, location: '台灣海峽中段' },
+                    { lat: 23.0, lon: 120.0, depth: -180, location: '巴士海峽' },
+                    { lat: 21.0, lon: 120.0, depth: -200, location: '呂宋海峽' }
+                ],
+                avgDepth: 150,
+                status: '運作中',
+                capacity: '5.12 Tbps'
+            },
+            apcn2: {
+                name: 'APCN2 (Asia Pacific Cable Network 2)',
+                length: 19000,
+                route: [
+                    { lat: 25.1, lon: 121.6, depth: 0, location: '台灣(頭城)' },
+                    { lat: 24.9, lon: 121.0, depth: -100, location: '台灣海峽北段' },
+                    { lat: 24.5, lon: 120.5, depth: -140, location: '台灣海峽' },
+                    { lat: 23.8, lon: 119.8, depth: -170, location: '澎湖海域' },
+                    { lat: 22.5, lon: 119.0, depth: -190, location: '南海北部' }
+                ],
+                avgDepth: 140,
+                status: '運作中',
+                capacity: '2.56 Tbps'
+            },
+            smc: {
+                name: 'SMW3 (South-East Asia Middle East Western Europe 3)',
+                length: 39000,
+                route: [
+                    { lat: 25.2, lon: 121.7, depth: 0, location: '台灣(宜蘭)' },
+                    { lat: 25.0, lon: 121.3, depth: -90, location: '台灣東北海域' },
+                    { lat: 24.3, lon: 120.8, depth: -130, location: '台灣海峽' },
+                    { lat: 23.5, lon: 120.2, depth: -160, location: '台灣西南海域' },
+                    { lat: 22.0, lon: 119.5, depth: -185, location: '南海' }
+                ],
+                avgDepth: 133,
+                status: '運作中',
+                capacity: '3.84 Tbps'
+            },
+            tpecab: {
+                name: 'TPE Cable (Taiwan-Philippines-Europe)',
+                length: 12500,
+                route: [
+                    { lat: 25.0, lon: 121.5, depth: 0, location: '台灣(新北)' },
+                    { lat: 24.6, lon: 121.1, depth: -110, location: '台灣海峽' },
+                    { lat: 24.0, lon: 120.6, depth: -145, location: '台灣海峽南段' },
+                    { lat: 23.2, lon: 120.1, depth: -175, location: '巴士海峽' },
+                    { lat: 21.8, lon: 120.5, depth: -195, location: '菲律賓海域' }
+                ],
+                avgDepth: 145,
+                status: '運作中',
+                capacity: '4.2 Tbps'
+            }
+        };
+
+        // ==================== 損傷類型資料庫 ====================
+        const DAMAGE_TYPES = {
+            abrasion: {
+                name: '磨損',
+                severity: 'minor',
+                visual: { color: 0xffff00, size: 1.0 },
+                description: '電纜外層保護磨損',
+                repairTime: 2
+            },
+            cut: {
+                name: '切割損傷',
+                severity: 'severe',
+                visual: { color: 0xff0000, size: 1.5 },
+                description: '電纜被漁具或船錨切割',
+                repairTime: 48
+            },
+            buried: {
+                name: '埋沙',
+                severity: 'moderate',
+                visual: { color: 0xff8800, size: 1.2 },
+                description: '電纜被泥沙掩埋',
+                repairTime: 12
+            },
+            corrosion: {
+                name: '腐蝕',
+                severity: 'moderate',
+                visual: { color: 0xffaa00, size: 1.1 },
+                description: '海水腐蝕金屬護層',
+                repairTime: 24
+            },
+            displacement: {
+                name: '位移',
+                severity: 'minor',
+                visual: { color: 0xffff88, size: 0.9 },
+                description: '電纜偏離原路徑',
+                repairTime: 8
+            },
+            fracture: {
+                name: '斷裂',
+                severity: 'severe',
+                visual: { color: 0xcc0000, size: 2.0 },
+                description: '電纜完全斷裂',
+                repairTime: 72
+            }
+        };
+
+        // ==================== 全域變數 ====================
+        let scene, camera, renderer, auv, cable, seabed, cableGroup;
+        let isInspecting = false;
+        let detectionEnabled = false;
+        let sonarEnabled = false;
+        let trackingEnabled = false;
+        let currentCable = 'tpe';
+        let damagePoints = [];
+        
+        let auvPosition = { x: 0, y: 5, z: 0 };
+        let auvSpeed = 0.8;
+        let pathProgress = 0;
+        let cablePath = null;
+        
+        let stats = {
+            inspectionLength: 0,
+            detectionCount: 0,
+            successCount: 0,
+            visualDetections: 0,
+            sonarDetections: 0,
+            damageCount: 0,
+            severeDamage: 0,
+            moderateDamage: 0,
+            minorDamage: 0,
+            latencies: []
+        };
+
+        // 聲納相關
+        let sonarCanvas, sonarCtx;
+        let sonarAngle = 0;
+        let sonarTargets = [];
+
+        // ==================== 初始化場景 ====================
+        function initScene() {
+            const canvas = document.getElementById('mainCanvas');
+            const container = canvas.parentElement;
+            
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x0a3a5c, 10, 100);
+            
+            camera = new THREE.PerspectiveCamera(
+                60,
+                container.clientWidth / container.clientHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(0, 15, 25);
+            camera.lookAt(0, 0, 0);
+            
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setClearColor(0x0a2540);
+            
+            // 光照
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.5);
+            scene.add(ambientLight);
+            
+            const spotLight = new THREE.SpotLight(0xffffff, 1);
+            spotLight.position.set(0, 30, 0);
+            spotLight.castShadow = true;
+            scene.add(spotLight);
+            
+            // 創建複雜地形
+            createComplexTerrain();
+            
+            // 創建海纜
+            loadCable(currentCable);
+            
+            // 創建 AUV
+            createAUV();
+            
+            // 粒子系統
+            createParticles();
+            
+            // 初始化聲納
+            initSonar();
+            
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+            
+            animate();
+            addLog('3D 場景初始化完成');
+            updateCableInfo();
+        }
+
+        // ==================== 複雜地形生成 ====================
+        function createComplexTerrain() {
+            const complexity = parseInt(document.getElementById('terrainSlider').value);
+            const segments = 100 + complexity * 10;
+            
+            const geometry = new THREE.PlaneGeometry(300, 300, segments, segments);
+            const vertices = geometry.attributes.position.array;
+            
+            // 使用多層 Perlin 噪聲模擬真實海底地形
+            for (let i = 0; i < vertices.length; i += 3) {
+                const x = vertices[i];
+                const y = vertices[i + 1];
+                
+                // 基礎地形
+                let height = Math.sin(x * 0.02) * 3 + Math.cos(y * 0.02) * 3;
+                
+                // 添加細節（根據複雜度）
+                height += Math.sin(x * 0.1) * Math.cos(y * 0.1) * complexity * 0.3;
+                
+                // 海溝和海嶺
+                height += Math.sin(x * 0.01) * 8;
+                
+                // 隨機岩石
+                if (Math.random() > 0.95) {
+                    height += Math.random() * complexity * 0.5;
+                }
+                
+                vertices[i + 2] = height;
+            }
+            
+            geometry.computeVertexNormals();
+            
+            // 紋理材質
+            const material = new THREE.MeshStandardMaterial({
+                color: 0x4a6a5a,
+                roughness: 0.9,
+                metalness: 0.1,
+                flatShading: false
+            });
+            
+            if (seabed) {
+                scene.remove(seabed);
+            }
+            
+            seabed = new THREE.Mesh(geometry, material);
+            seabed.rotation.x = -Math.PI / 2;
+            seabed.position.y = -10;
+            seabed.receiveShadow = true;
+            scene.add(seabed);
+            
+            addLog(`地形生成完成 (複雜度: ${complexity})`);
+        }
+
+        // ==================== 載入真實海纜數據 ====================
+        function loadCable(cableId) {
+            if (cableGroup) {
+                scene.remove(cableGroup);
+            }
+            
+            cableGroup = new THREE.Group();
+            const cableData = CABLE_DATABASE[cableId];
+            
+            if (!cableData) return;
+            
+            // 將地理座標轉換為 3D 座標
+            const points = cableData.route.map((point, index) => {
+                const x = (point.lon - 121) * 100; // 經度偏移
+                const z = (25 - point.lat) * 100;  // 緯度偏移
+                const y = point.depth / 10;        // 深度
+                
+                return new THREE.Vector3(x, y, z);
+            });
+            
+            // 創建平滑路徑
+            cablePath = new THREE.CatmullRomCurve3(points);
+            cablePath.curveType = 'catmullrom';
+            cablePath.tension = 0.5;
+            
+            // 電纜幾何
+            const tubeGeometry = new THREE.TubeGeometry(cablePath, 200, 0.4, 12, false);
+            const cableMaterial = new THREE.MeshStandardMaterial({
+                color: 0x2a2a2a,
+                roughness: 0.4,
+                metalness: 0.9
+            });
+            
+            cable = new THREE.Mesh(tubeGeometry, cableMaterial);
+            cable.castShadow = true;
+            cableGroup.add(cable);
+            
+            // 添加標記點
+            cableData.route.forEach((point, index) => {
+                const markerGeometry = new THREE.SphereGeometry(0.8, 16, 16);
+                const markerMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x00d4ff,
+                    emissive: 0x00d4ff,
+                    emissiveIntensity: 0.5
+                });
+                const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+                marker.position.copy(points[index]);
+                cableGroup.add(marker);
+            });
+            
+            scene.add(cableGroup);
+            
+            // 重置 AUV 位置到路徑起點
+            const startPoint = cablePath.getPoint(0);
+            auvPosition = { 
+                x: startPoint.x, 
+                y: startPoint.y + 5, 
+                z: startPoint.z 
+            };
+            pathProgress = 0;
+            
+            addLog(`已載入海纜: ${cableData.name}`);
+        }
+
+        // ==================== 創建 AUV ====================
+        function createAUV() {
+            const auvGroup = new THREE.Group();
+            
+            // 主體
+            const bodyGeometry = new THREE.CylinderGeometry(0.6, 0.6, 4, 16);
+            const bodyMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffaa00,
+                roughness: 0.3,
+                metalness: 0.8
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.rotation.z = Math.PI / 2;
+            body.castShadow = true;
+            auvGroup.add(body);
+            
+            // 攝影機窗口
+            const windowGeometry = new THREE.SphereGeometry(0.3, 16, 16);
+            const windowMaterial = new THREE.MeshStandardMaterial({
+                color: 0x000000,
+                transparent: true,
+                opacity: 0.8,
+                metalness: 1
+            });
+            const window1 = new THREE.Mesh(windowGeometry, windowMaterial);
+            window1.position.set(2, 0.3, 0);
+            auvGroup.add(window1);
+            
+            // 推進器
+            const propGeometry = new THREE.CylinderGeometry(0.35, 0.35, 0.6, 8);
+            const propMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x333333,
+                metalness: 0.9 
+            });
+            
+            const prop1 = new THREE.Mesh(propGeometry, propMaterial);
+            prop1.position.set(-2, 0.4, 0.4);
+            prop1.rotation.z = Math.PI / 2;
+            auvGroup.add(prop1);
+            
+            const prop2 = new THREE.Mesh(propGeometry, propMaterial);
+            prop2.position.set(-2, 0.4, -0.4);
+            prop2.rotation.z = Math.PI / 2;
+            auvGroup.add(prop2);
+            
+            // 聲納設備
+            const sonarGeometry = new THREE.ConeGeometry(0.3, 0.8, 8);
+            const sonarMaterial = new THREE.MeshStandardMaterial({
+                color: 0x00d4ff,
+                emissive: 0x00d4ff,
+                emissiveIntensity: 0.3
+            });
+            const sonarDevice = new THREE.Mesh(sonarGeometry, sonarMaterial);
+            sonarDevice.position.set(1.5, -0.5, 0);
+            sonarDevice.rotation.z = Math.PI / 2;
+            auvGroup.add(sonarDevice);
+            
+            // 照明燈
+            const spotlight = new THREE.SpotLight(0xffffff, 3);
+            spotlight.position.set(2.5, 0, 0);
+            spotlight.angle = Math.PI / 4;
+            spotlight.penumbra = 0.2;
+            spotlight.distance = 40;
+            spotlight.castShadow = true;
+            auvGroup.add(spotlight);
+            
+            // 環境光
+            const pointLight = new THREE.PointLight(0xffaa00, 0.5, 10);
+            pointLight.position.set(0, 0, 0);
+            auvGroup.add(pointLight);
+            
+            auv = auvGroup;
+            auv.position.set(auvPosition.x, auvPosition.y, auvPosition.z);
+            scene.add(auv);
+        }
+
+        // ==================== 粒子系統 ====================
+        function createParticles() {
+            const particleCount = 2000;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const velocities = new Float32Array(particleCount * 3);
+            
+            for (let i = 0; i < particleCount * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 200;
+                positions[i + 1] = (Math.random() - 0.5) * 80;
+                positions[i + 2] = (Math.random() - 0.5) * 200;
+                
+                velocities[i] = (Math.random() - 0.5) * 0.02;
+                velocities[i + 1] = Math.random() * 0.01;
+                velocities[i + 2] = (Math.random() - 0.5) * 0.02;
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 3));
+            
+            const material = new THREE.PointsMaterial({
+                color: 0xaaaaaa,
+                size: 0.15,
+                transparent: true,
+                opacity: 0.6
+            });
+            
+            const particles = new THREE.Points(geometry, material);
+            particles.userData.velocities = velocities;
+            scene.add(particles);
+        }
+
+        // ==================== 初始化聲納 ====================
+        function initSonar() {
+            sonarCanvas = document.getElementById('sonarCanvas');
+            sonarCtx = sonarCanvas.getContext('2d');
+            
+            sonarCanvas.width = 250;
+            sonarCanvas.height = 250;
+        }
+
+        // ==================== 繪製聲納 ====================
+        function drawSonar() {
+            if (!sonarEnabled) return;
+            
+            const ctx = sonarCtx;
+            const width = sonarCanvas.width;
+            const height = sonarCanvas.height;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const maxRadius = width / 2 - 10;
+            
+            // 清空畫布
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, width, height);
+            
+            // 繪製同心圓
+            ctx.strokeStyle = 'rgba(0, 212, 255, 0.3)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i <= 3; i++) {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, (maxRadius / 3) * i, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            
+            // 繪製十字線
+            ctx.beginPath();
+            ctx.moveTo(centerX, 0);
+            ctx.lineTo(centerX, height);
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(width, centerY);
+            ctx.stroke();
+            
+            // 繪製掃描線
+            sonarAngle += 0.05;
+            if (sonarAngle > Math.PI * 2) sonarAngle = 0;
+            
+            ctx.strokeStyle = 'rgba(0, 255, 136, 0.8)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(
+                centerX + Math.cos(sonarAngle) * maxRadius,
+                centerY + Math.sin(sonarAngle) * maxRadius
+            );
+            ctx.stroke();
+            
+            // 繪製目標回波
+            sonarTargets.forEach((target, index) => {
+                target.fadeTime--;
+                if (target.fadeTime <= 0) {
+                    sonarTargets.splice(index, 1);
+                    return;
+                }
+                
+                const alpha = target.fadeTime / 30;
+                const angle = Math.atan2(target.z, target.x);
+                const distance = Math.sqrt(target.x * target.x + target.z * target.z);
+                const normalizedDist = Math.min(distance / 40, 1) * maxRadius;
+                
+                const x = centerX + Math.cos(angle) * normalizedDist;
+                const y = centerY + Math.sin(angle) * normalizedDist;
+                
+                ctx.fillStyle = `rgba(0, 255, 136, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(x, y, 5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 標示距離
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.font = '10px monospace';
+                ctx.fillText(`${distance.toFixed(1)}m`, x + 8, y);
+            });
+            
+            // 標示損傷點
+            damagePoints.forEach(damage => {
+                const dx = damage.position.x - auvPosition.x;
+                const dz = damage.position.z - auvPosition.z;
+                const distance = Math.sqrt(dx * dx + dz * dz);
+                
+                if (distance < 40) {
+                    const angle = Math.atan2(dz, dx);
+                    const normalizedDist = (distance / 40) * maxRadius;
+                    
+                    const x = centerX + Math.cos(angle) * normalizedDist;
+                    const y = centerY + Math.sin(angle) * normalizedDist;
+                    
+                    ctx.fillStyle = DAMAGE_TYPES[damage.type].visual.color === 0xff0000 ? 
+                        'rgba(255, 0, 0, 0.8)' : 'rgba(255, 170, 0, 0.8)';
+                    ctx.beginPath();
+                    ctx.arc(x, y, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+        }
+
+        // ==================== 添加損傷 ====================
+        function addRandomDamage() {
+            if (!cablePath) return;
+            
+            const t = Math.random();
+            const position = cablePath.getPoint(t);
+            
+            const damageTypes = Object.keys(DAMAGE_TYPES);
+            const randomType = damageTypes[Math.floor(Math.random() * damageTypes.length)];
+            const damageInfo = DAMAGE_TYPES[randomType];
+            
+            // 創建損傷視覺標記
+            const markerGeometry = new THREE.SphereGeometry(
+                damageInfo.visual.size, 16, 16
+            );
+            const markerMaterial = new THREE.MeshStandardMaterial({
+                color: damageInfo.visual.color,
+                emissive: damageInfo.visual.color,
+                emissiveIntensity: 0.8
+            });
+            const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+            marker.position.copy(position);
+            cableGroup.add(marker);
+            
+            const damage = {
+                type: randomType,
+                position: position.clone(),
+                severity: damageInfo.severity,
+                marker: marker,
+                detected: false,
+                timestamp: Date.now()
+            };
+            
+            damagePoints.push(damage);
+            
+            // 更新統計
+            stats.damageCount++;
+            if (damageInfo.severity === 'severe') stats.severeDamage++;
+            else if (damageInfo.severity === 'moderate') stats.moderateDamage++;
+            else stats.minorDamage++;
+            
+            updateStats();
+            addLog(`⚠️ 新增損傷: ${damageInfo.name} (${damageInfo.severity})`, 'warning');
+        }
+
+        function clearAllDamages() {
+            damagePoints.forEach(damage => {
+                cableGroup.remove(damage.marker);
+            });
+            damagePoints = [];
+            
+            stats.damageCount = 0;
+            stats.severeDamage = 0;
+            stats.moderateDamage = 0;
+            stats.minorDamage = 0;
+            
+            updateStats();
+            document.getElementById('damageIndicator').style.display = 'none';
+            addLog('✓ 已清除所有損傷標記');
+        }
+
+        // ==================== 動畫循環 ====================
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // 更新粒子
+            scene.children.forEach(child => {
+                if (child instanceof THREE.Points && child.userData.velocities) {
+                    const positions = child.geometry.attributes.position.array;
+                    const velocities = child.userData.velocities;
+                    const currentSpeed = parseFloat(document.getElementById('currentSlider').value);
+                    
+                    for (let i = 0; i < positions.length; i += 3) {
+                        positions[i] += velocities[i] * currentSpeed;
+                        positions[i + 1] += velocities[i + 1];
+                        positions[i + 2] += velocities[i + 2];
+                        
+                        if (Math.abs(positions[i]) > 100) positions[i] *= -0.9;
+                        if (Math.abs(positions[i + 2]) > 100) positions[i + 2] *= -0.9;
+                        if (positions[i + 1] > 40 || positions[i + 1] < -40) velocities[i + 1] *= -1;
+                    }
+                    child.geometry.attributes.position.needsUpdate = true;
+                }
+            });
+            
+            // AUV 運動
+            if (isInspecting && cablePath) {
+                pathProgress += 0.0003 * auvSpeed;
+                
+                if (pathProgress > 1) {
+                    pathProgress = 0;
+                    const cableData = CABLE_DATABASE[currentCable];
+                    stats.inspectionLength += cableData.length / 1000;
+                    updateStats();
+                    addLog('✓ 完成一輪巡檢');
+                }
+                
+                const targetPos = cablePath.getPoint(pathProgress);
+                const tangent = cablePath.getTangent(pathProgress);
+                
+                // 平滑移動
+                auvPosition.x += (targetPos.x - auvPosition.x) * 0.1;
+                auvPosition.y += (targetPos.y + 5 - auvPosition.y) * 0.1;
+                auvPosition.z += (targetPos.z - auvPosition.z) * 0.1;
+                
+                auv.position.set(auvPosition.x, auvPosition.y, auvPosition.z);
+                
+                // AUV 朝向
+                auv.lookAt(
+                    auvPosition.x + tangent.x,
+                    auvPosition.y + tangent.y,
+                    auvPosition.z + tangent.z
+                );
+                
+                // 相機跟隨
+                camera.position.x = auvPosition.x - tangent.x * 20;
+                camera.position.y = auvPosition.y + 15;
+                camera.position.z = auvPosition.z - tangent.z * 20;
+                camera.lookAt(auvPosition.x + tangent.x * 10, auvPosition.y, auvPosition.z + tangent.z * 10);
+                
+                // 偵測邏輯
+                if (detectionEnabled && Math.random() > 0.7) {
+                    simulateDetection('visual');
+                }
+                
+                // 聲納掃描
+                if (sonarEnabled && Math.random() > 0.8) {
+                    simulateSonarDetection();
+                }
+                
+                // 檢測損傷
+                checkDamages();
+            }
+            
+            // 更新聲納顯示
+            if (sonarEnabled) {
+                drawSonar();
+            }
+            
+            updateOverlay();
+            renderer.render(scene, camera);
+        }
+
+        // ==================== 偵測模擬 ====================
+        function simulateDetection(type = 'visual') {
+            stats.detectionCount++;
+            const latency = Math.floor(Math.random() * 50 + 30);
+            stats.latencies.push(latency);
+            
+            if (type === 'visual') {
+                stats.visualDetections++;
+            } else {
+                stats.sonarDetections++;
+            }
+            
+            const turbidity = getTurbidity();
+            const successRate = type === 'visual' ? 
+                Math.max(0.5, 1 - turbidity / 100) : 0.95;
+            
+            if (Math.random() < successRate) {
+                stats.successCount++;
+            }
+            
+            updateStats();
+        }
+
+        function simulateSonarDetection() {
+            // 添加隨機回波
+            const angle = Math.random() * Math.PI * 2;
+            const distance = Math.random() * 30 + 5;
+            
+            sonarTargets.push({
+                x: Math.cos(angle) * distance,
+                z: Math.sin(angle) * distance,
+                fadeTime: 30
+            });
+            
+            simulateDetection('sonar');
+        }
+
+        function checkDamages() {
+            damagePoints.forEach(damage => {
+                if (damage.detected) return;
+                
+                const dx = damage.position.x - auvPosition.x;
+                const dy = damage.position.y - auvPosition.y;
+                const dz = damage.position.z - auvPosition.z;
+                const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                
+                // 檢測範圍
+                const detectionRange = sonarEnabled ? 15 : 8;
+                
+                if (distance < detectionRange) {
+                    damage.detected = true;
+                    const damageInfo = DAMAGE_TYPES[damage.type];
+                    addLog(`🚨 偵測到損傷: ${damageInfo.name} - ${damageInfo.description}`, 'alert');
+                    
+                    // 更新損傷顯示
+                    updateDamageDisplay();
+                }
+            });
+        }
+
+        function updateDamageDisplay() {
+            const detectedDamages = damagePoints.filter(d => d.detected);
+            
+            if (detectedDamages.length === 0) {
+                document.getElementById('damageIndicator').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('damageIndicator').style.display = 'block';
+            const damageList = document.getElementById('damageList');
+            damageList.innerHTML = '';
+            
+            detectedDamages.forEach(damage => {
+                const damageInfo = DAMAGE_TYPES[damage.type];
+                const item = document.createElement('div');
+                item.className = 'damage-item';
+                item.innerHTML = `
+                    <span style="color: ${damageInfo.severity === 'severe' ? '#ff4444' : 
+                                         damageInfo.severity === 'moderate' ? '#ffaa00' : '#ffff00'}">
+                        ${damageInfo.name}
+                    </span>
+                    <span>${damageInfo.repairTime}h</span>
+                `;
+                damageList.appendChild(item);
+            });
+        }
+
+        // ==================== UI 更新 ====================
+        function updateOverlay() {
+            document.getElementById('auvPosition').textContent = 
+                `X: ${auvPosition.x.toFixed(1)}, Y: ${auvPosition.y.toFixed(1)}, Z: ${auvPosition.z.toFixed(1)}`;
+            
+            document.getElementById('auvSpeed').textContent = `${auvSpeed.toFixed(1)} m/s`;
+            
+            if (cablePath) {
+                const currentPoint = cablePath.getPoint(pathProgress);
+                const distance = Math.abs(auvPosition.y - currentPoint.y);
+                document.getElementById('cableDistance').textContent = `${distance.toFixed(1)} m`;
+            }
+            
+            const turbidity = getTurbidity();
+            const confidence = Math.max(50, 100 - turbidity * 0.5 - Math.random() * 5);
+            document.getElementById('confidence').textContent = `${confidence.toFixed(1)}%`;
+            
+            document.getElementById('sonarEcho').textContent = sonarEnabled ? '活躍' : '待機';
+            
+            const health = Math.max(0, 100 - (stats.severeDamage * 30 + stats.moderateDamage * 15 + stats.minorDamage * 5));
+            document.getElementById('cableHealth').textContent = `${health.toFixed(0)}%`;
+            
+            const healthElem = document.getElementById('cableHealth');
+            healthElem.className = 'overlay-value';
+            if (health < 50) healthElem.classList.add('danger');
+            else if (health < 80) healthElem.classList.add('warning');
+        }
+
+        function updateStats() {
+            document.getElementById('inspectionLength').textContent = 
+                `${stats.inspectionLength.toFixed(2)} km`;
+            
+            if (currentCable && CABLE_DATABASE[currentCable]) {
+                const totalLength = CABLE_DATABASE[currentCable].length;
+                const progress = (stats.inspectionLength / totalLength * 100).toFixed(1);
+                document.getElementById('inspectionProgress').textContent = `${progress}%`;
+            }
+            
+            if (stats.detectionCount > 0) {
+                const rate = (stats.successCount / stats.detectionCount * 100).toFixed(1);
+                document.getElementById('detectionRate').textContent = `${rate}%`;
+            }
+            
+            document.getElementById('visualDetections').textContent = stats.visualDetections;
+            document.getElementById('sonarDetections').textContent = stats.sonarDetections;
+            
+            if (stats.latencies.length > 0) {
+                const avg = stats.latencies.reduce((a, b) => a + b) / stats.latencies.length;
+                document.getElementById('avgLatency').textContent = `${avg.toFixed(0)} ms`;
+            }
+            
+            document.getElementById('damageCount').textContent = stats.damageCount;
+            document.getElementById('severeDamage').textContent = stats.severeDamage;
+            document.getElementById('moderateDamage').textContent = stats.moderateDamage;
+            document.getElementById('minorDamage').textContent = stats.minorDamage;
+        }
+
+        function updateCableInfo() {
+            const cableData = CABLE_DATABASE[currentCable];
+            if (!cableData) return;
+            
+            document.getElementById('cableLength').textContent = `${cableData.length} km`;
+            document.getElementById('cableDepth').textContent = `${cableData.avgDepth} m`;
+            document.getElementById('cableStatus').textContent = cableData.status;
+        }
+
+        function addLog(message, type = 'info') {
+            const logContainer = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            
+            const time = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+            entry.innerHTML = `<span class="log-time">[${time}]</span><span>${message}</span>`;
+            
+            logContainer.insertBefore(entry, logContainer.firstChild);
+            
+            while (logContainer.children.length > 30) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        function getTurbidity() {
+            return parseInt(document.getElementById('turbiditySlider').value);
+        }
+
+        // ==================== 事件監聽器 ====================
+        document.getElementById('cableSelector').addEventListener('change', (e) => {
+            currentCable = e.target.value;
+            loadCable(currentCable);
+            updateCableInfo();
+            clearAllDamages();
+        });
+
+        document.getElementById('turbiditySlider').addEventListener('input', (e) => {
+            const value = e.target.value;
+            let label = '清澈';
+            if (value > 50) label = '惡劣';
+            else if (value > 20) label = '混濁';
+            else if (value > 10) label = '正常';
+            
+            document.getElementById('turbidityValue').textContent = `${value} NTU - ${label}`;
+            scene.fog.near = Math.max(5, 10 - value * 0.08);
+            scene.fog.far = Math.max(30, 100 - value * 0.5);
+        });
+
+        document.getElementById('depthSlider').addEventListener('input', (e) => {
+            document.getElementById('depthValue').textContent = `${e.target.value} m`;
+        });
+
+        document.getElementById('currentSlider').addEventListener('input', (e) => {
+            document.getElementById('currentValue').textContent = `${e.target.value} m/s`;
+        });
+
+        document.getElementById('terrainSlider').addEventListener('input', (e) => {
+            const value = e.target.value;
+            let label = '簡單';
+            if (value > 7) label = '極複雜';
+            else if (value > 5) label = '複雜';
+            else if (value > 3) label = '中等';
+            
+            document.getElementById('terrainValue').textContent = label;
+        });
+
+        document.getElementById('startInspection').addEventListener('click', function() {
+            isInspecting = !isInspecting;
+            
+            if (isInspecting) {
+                this.textContent = '巡檢進行中...';
+                this.style.background = 'linear-gradient(135deg, #00ff88 0%, #00cc66 100%)';
+                addLog('🚀 開始巡檢任務');
+            } else {
+                this.textContent = '繼續巡檢';
+                this.style.background = 'linear-gradient(135deg, #00d4ff 0%, #0096c7 100%)';
+                addLog('⏸️ 巡檢暫停');
+            }
+        });
+
+        document.getElementById('pauseInspection').addEventListener('click', () => {
+            isInspecting = false;
+            document.getElementById('startInspection').textContent = '繼續巡檢';
+            document.getElementById('startInspection').style.background = 
+                'linear-gradient(135deg, #00d4ff 0%, #0096c7 100%)';
+            addLog('⏸️ 巡檢暫停');
+        });
+
+        document.getElementById('resetPosition').addEventListener('click', () => {
+            if (cablePath) {
+                const startPoint = cablePath.getPoint(0);
+                auvPosition = { 
+                    x: startPoint.x, 
+                    y: startPoint.y + 5, 
+                    z: startPoint.z 
+                };
+                pathProgress = 0;
+            } else {
+                auvPosition = { x: 0, y: 5, z: 0 };
+            }
+            camera.position.set(0, 15, 25);
+            camera.lookAt(0, 0, 0);
+            addLog('🔄 AUV 位置已重置');
+        });
+
+        document.getElementById('toggleDetection').addEventListener('click', function() {
+            detectionEnabled = !detectionEnabled;
+            this.textContent = detectionEnabled ? '視覺偵測 ✓' : '啟用視覺偵測';
+            this.style.background = detectionEnabled ? 
+                'linear-gradient(135deg, #00ff88 0%, #00cc66 100%)' :
+                'linear-gradient(135deg, #00d4ff 0%, #0096c7 100%)';
+            addLog(detectionEnabled ? '✅ 視覺偵測已啟用' : '❌ 視覺偵測已停用');
+        });
+
+        document.getElementById('toggleSonar').addEventListener('click', function() {
+            sonarEnabled = !sonarEnabled;
+            this.textContent = sonarEnabled ? '聲納運行 ✓' : '啟用聲納';
+            this.style.background = sonarEnabled ? 
+                'linear-gradient(135deg, #00ff88 0%, #00cc66 100%)' :
+                'linear-gradient(135deg, #444 0%, #222 100%)';
+            
+            document.getElementById('sonarDisplay').style.display = sonarEnabled ? 'block' : 'none';
+            addLog(sonarEnabled ? '✅ 聲納系統已啟用' : '❌ 聲納系統已停用');
+        });
+
+        document.getElementById('toggleTracking').addEventListener('click', function() {
+            trackingEnabled = !trackingEnabled;
+            this.textContent = trackingEnabled ? '追蹤運行 ✓' : '啟用追蹤';
+            this.style.background = trackingEnabled ? 
+                'linear-gradient(135deg, #00ff88 0%, #00cc66 100%)' :
+                'linear-gradient(135deg, #444 0%, #222 100%)';
+            addLog(trackingEnabled ? '✅ 電纜追蹤已啟用' : '❌ 電纜追蹤已停用');
+        });
+
+        document.getElementById('addDamage').addEventListener('click', () => {
+            addRandomDamage();
+        });
+
+        document.getElementById('clearDamage').addEventListener('click', () => {
+            clearAllDamages();
+        });
+
+        document.getElementById('exportData').addEventListener('click', () => {
+            const cableData = CABLE_DATABASE[currentCable];
+            const detectedDamages = damagePoints.filter(d => d.detected).map(d => ({
+                type: DAMAGE_TYPES[d.type].name,
+                severity: d.severity,
+                position: {
+                    x: d.position.x.toFixed(2),
+                    y: d.position.y.toFixed(2),
+                    z: d.position.z.toFixed(2)
+                },
+                description: DAMAGE_TYPES[d.type].description,
+                estimatedRepairTime: DAMAGE_TYPES[d.type].repairTime + 'h'
+            }));
+            
+            const report = {
+                timestamp: new Date().toISOString(),
+                cable_information: {
+                    name: cableData.name,
+                    total_length_km: cableData.length,
+                    average_depth_m: cableData.avgDepth,
+                    capacity: cableData.capacity,
+                    status: cableData.status
+                },
+                mission_summary: {
+                    inspected_length_km: stats.inspectionLength.toFixed(2),
+                    inspection_progress: ((stats.inspectionLength / cableData.length) * 100).toFixed(2) + '%',
+                    total_detections: stats.detectionCount,
+                    visual_detections: stats.visualDetections,
+                    sonar_detections: stats.sonarDetections,
+                    detection_success_rate: stats.detectionCount > 0 ? 
+                        ((stats.successCount / stats.detectionCount) * 100).toFixed(2) + '%' : 'N/A',
+                    average_latency_ms: stats.latencies.length > 0 ? 
+                        (stats.latencies.reduce((a,b) => a+b) / stats.latencies.length).toFixed(2) : 0
+                },
+                damage_report: {
+                    total_damages: stats.damageCount,
+                    severe_damages: stats.severeDamage,
+                    moderate_damages: stats.moderateDamage,
+                    minor_damages: stats.minorDamage,
+                    cable_health_percentage: Math.max(0, 100 - (stats.severeDamage * 30 + stats.moderateDamage * 15 + stats.minorDamage * 5)).toFixed(1) + '%',
+                    detected_damage_details: detectedDamages
+                },
+                environment_parameters: {
+                    turbidity_ntu: getTurbidity(),
+                    depth_m: document.getElementById('depthSlider').value,
+                    current_speed_ms: document.getElementById('currentSlider').value,
+                    terrain_complexity: document.getElementById('terrainSlider').value
+                },
+                auv_status: {
+                    position: auvPosition,
+                    speed_ms: auvSpeed,
+                    visual_detection: detectionEnabled,
+                    sonar_active: sonarEnabled,
+                    tracking_active: trackingEnabled
+                }
+            };
+            
+            const blob = new Blob([JSON.stringify(report, null, 2)], 
+                                  { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cable_inspection_report_${currentCable}_${Date.now()}.json`;
+            a.click();
+            
+            addLog('📥 完整報表已匯出');
+        });
+
+        document.getElementById('exportImage').addEventListener('click', () => {
+            const canvas = document.getElementById('mainCanvas');
+            canvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `cable_inspection_${currentCable}_${Date.now()}.png`;
+                a.click();
+                addLog('📸 場景截圖已儲存');
+            });
+        });
+
+        // ==================== 初始化 ====================
+        window.addEventListener('load', () => {
+            initScene();
+            addLog('歡迎使用海底電纜守護系統 PoC (增強版)');
+            addLog('已載入台灣海峽真實海纜數據');
+            addLog('請選擇海纜、調整參數並開始巡檢');
+        });
+    </script>
+</body>
+</html>
